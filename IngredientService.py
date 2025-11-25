@@ -2,23 +2,20 @@
 from typing import List
 import JSONRepository as jr
 import Ingredient as i
+from BaseService import BaseService
 from Exceptions import ItemNotFoundException, ValidationException
 
-class IngredientService:
+class IngredientService(BaseService):
     def __init__(self, repository):
-        self._repo = repository
-        self._ingredients = []
-        self._load_data()
+        super().__init__(repository) 
+        self._ingredients = self._items
 
-    def _load_data(self): # завантаження з файлу
+    def _load_data(self):
         data = self._repo.load_all()
         for item in data:
-            self._ingredients.append(i.Ingredient(item['name']))
+            self._items.append(i.Ingredient(item['name']))
 
-    def save_changes(self): # збереження змін у файл
-        self._repo.save_all([i.to_dict() for i in self._ingredients])
-
-    def get_by_name(self, name: str): # пошук за назвою
+    def get_by_name(self, name: str):
         search_name = name.strip().lower()
         for ing in self._ingredients:
             if ing.name.lower() == search_name:
@@ -41,7 +38,7 @@ class IngredientService:
         self._ingredients.remove(ing)
         self.save_changes()
 
-    def change_ingredient_name(self, old_name: str, new_name: str): 
+    def change_ingredient_name(self, old_name: str, new_name: str):  #зміна назви інгредієнта
         ing = self.get_by_name(old_name)
         try:
             self.get_by_name(new_name)

@@ -1,13 +1,13 @@
 # business logic layer
 import Dish as d
+from BaseService import BaseService
 from Exceptions import ItemNotFoundException, ValidationException
 
-class DishService:
+class DishService(BaseService):
     def __init__(self, repository, ingredient_service):
-        self._repo = repository
         self._ing_service = ingredient_service
-        self._dishes = []
-        self._load_data()
+        super().__init__(repository)
+        self._dishes = self._items
 
     def _load_data(self):
         data = self._repo.load_all()
@@ -19,19 +19,16 @@ class DishService:
                     dish.add_ingredient(real_ing)
                 except ItemNotFoundException:
                     pass
-            self._dishes.append(dish)
+            self._items.append(dish)
 
-    def save_changes(self):
-        self._repo.save_all([d.to_dict() for d in self._dishes])
-
-    def get_by_name(self, name: str):
+    def get_by_name(self, name: str): #пошук за назвою
         search = name.strip().lower()
         for d in self._dishes:
             if d.name.lower() == search:
                 return d
         raise ItemNotFoundException(f"Страву '{name}' не знайдено.")
 
-    def add_dish(self, name: str, price: float, time: int):
+    def add_dish(self, name: str, price: float, time: int): # додавання страви
         try:
             self.get_by_name(name)
             raise ValidationException(f"Страва '{name}' вже існує!")
@@ -39,12 +36,12 @@ class DishService:
             self._dishes.append(d.Dish(name, price, time))
             self.save_changes()
 
-    def delete_dish(self, name: str):
+    def delete_dish(self, name: str): #видалення страви
         dish = self.get_by_name(name)
         self._dishes.remove(dish)
         self.save_changes()
 
-    def add_ingredient_to_dish(self, dish_name: str, ing_name: str):
+    def add_ingredient_to_dish(self, dish_name: str, ing_name: str): # додавання інгредієнтів до страви
         dish = self.get_by_name(dish_name)
         ing = self._ing_service.get_by_name(ing_name)
 
@@ -55,12 +52,12 @@ class DishService:
         dish.add_ingredient(ing)
         self.save_changes()
 
-    def remove_ingredient_from_dish(self, dish_name: str, ing_name: str):
+    def remove_ingredient_from_dish(self, dish_name: str, ing_name: str): # видалення інгредієнтів зі страви
         dish = self.get_by_name(dish_name)
         dish.remove_ingredient(ing_name)
         self.save_changes()
 
-    def change_dish_name(self, old_name: str, new_name: str):
+    def change_dish_name(self, old_name: str, new_name: str): # зміна назви страви
         dish = self.get_by_name(old_name)
         
         cleaned_new_name = new_name.strip()
@@ -76,7 +73,7 @@ class DishService:
         dish.name = cleaned_new_name
         self.save_changes()
 
-    def change_dish_price(self, dish_name: str, new_price: float):
+    def change_dish_price(self, dish_name: str, new_price: float): # зміна ціни страви
 
         dish = self.get_by_name(dish_name)
         
@@ -92,7 +89,7 @@ class DishService:
         if time is not None: dish.prep_time = time
         self.save_changes()
 
-    def is_ingredient_used(self, ing_name: str) -> bool:
+    def is_ingredient_used(self, ing_name: str) -> bool: # перевірка на наявність інгредієнта в доданій страві (IngredientService)
         check_name = ing_name.lower()
         for dish in self._dishes:
             for ing in dish.ingredients:
